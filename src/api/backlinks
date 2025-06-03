@@ -6,6 +6,13 @@ const router = express.Router();
 // Create a Backlink (POST)
 router.post('/', async (req, res) => {
     try {
+        // To check if backlink already exists
+        const existing = await Backlink.findOne({ website: req.body.website });
+        if (existing) {
+            return res.status(400).json({ message: "Backlink with this website already exists." });
+        }
+
+        console.log(req.body); // to console error
         const backlink = new Backlink(req.body);
         const savedBacklink = await backlink.save();
         res.status(201).json(savedBacklink);

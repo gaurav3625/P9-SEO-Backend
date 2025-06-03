@@ -1,15 +1,20 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const bodyParser = require('body-parser');
+const cors = require('cors');
 const backlinkRoutes = require('./api/backlinks'); // Create a new file later
 
 const app = express();
+
+app.use(cors({
+    origin: 'http://localhost:3000'
+}));
 
 // Middleware
 app.use(bodyParser.json());
 
 // MongoDB connection
-mongoose.connect('mongodb+srv://p9digitalaustralia:nYVChuxYdfQPLGJr@p9-cluster.trlui.mongodb.net/p9-seo', {
+mongoose.connect('mongodb://localhost:27017/p9-seo', {
     useNewUrlParser: true,
     useUnifiedTopology: true
 })
