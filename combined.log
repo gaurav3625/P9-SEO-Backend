@@ -1,0 +1,246 @@
+
+{
+  message: 'Added backlink : https://theduran.com/',
+  level: 'debug',
+  timestamp: '2025-06-05T10:33:51.899Z'
+}
+{
+  message: 'Added backlink : https://theduran.com/',
+  level: 'debug',
+  timestamp: '2025-06-05T10:36:00.923Z'
+}
+{
+  message: 'Error in POST(Backlinks) : MongoServerError: E11000 duplicate key error collection: p9-seo.backlinks index: url_1 dup key: { url: "https://theduran.com/" }\n' +
+    '    at InsertOneOperation.execute (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\operations\\insert.js:51:19)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n' +
+    '    at async tryOperation (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\operations\\execute_operation.js:207:20)\n' +
+    '    at async executeOperation (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\operations\\execute_operation.js:75:16)\n' +
+    '    at async Collection.insertOne (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\collection.js:157:16)',
+  level: 'error',
+  timestamp: '2025-06-05T10:36:05.066Z'
+}
+{
+  message: 'Error in POST(Backlinks) : MongoServerError: E11000 duplicate key error collection: p9-seo.backlinks index: url_1 dup key: { url: "https://theduran.com/" }\n' +
+    '    at InsertOneOperation.execute (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\operations\\insert.js:51:19)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n' +
+    '    at async tryOperation (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\operations\\execute_operation.js:207:20)\n' +
+    '    at async executeOperation (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\operations\\execute_operation.js:75:16)\n' +
+    '    at async Collection.insertOne (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\collection.js:157:16)',
+  level: 'error',
+  timestamp: '2025-06-05T10:36:26.329Z'
+}
+{
+  message: 'Error in POST(Backlinks) : MongoServerError: E11000 duplicate key error collection: p9-seo.backlinks index: url_1 dup key: { url: "https://theduran.com/" }\n' +
+    '    at InsertOneOperation.execute (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\operations\\insert.js:51:19)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n' +
+    '    at async tryOperation (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\operations\\execute_operation.js:207:20)\n' +
+    '    at async executeOperation (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\operations\\execute_operation.js:75:16)\n' +
+    '    at async Collection.insertOne (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\collection.js:157:16)',
+  level: 'error',
+  timestamp: '2025-06-05T10:37:10.826Z'
+}
+{
+  message: 'Duplicate entry : https://theduran.com/',
+  level: 'warn',
+  timestamp: '2025-06-05T10:41:09.087Z'
+}
+{
+  message: 'Duplicate entry : https://theduran.com/',
+  level: 'warn',
+  timestamp: '2025-06-05T10:44:57.387Z'
+}
+{
+  message: 'Added backlink : https://theduran.com/',
+  level: 'debug',
+  timestamp: '2025-06-05T10:45:20.600Z'
+}
+{
+  message: 'Duplicate entry : https://theduran.com/',
+  level: 'warn',
+  timestamp: '2025-06-05T10:55:58.206Z'
+}
+{
+  message: 'Duplicate entry : https://theduran.com/',
+  level: 'warn',
+  timestamp: '2025-06-05T11:04:21.710Z'
+}
+{
+  message: 'Duplicate entry : https://theduran.com/',
+  level: 'warn',
+  timestamp: '2025-06-05T11:08:16.410Z'
+}
+{
+  message: 'Duplicate entry : https://theduran.com/',
+  level: 'warn',
+  timestamp: '2025-06-05T11:12:34.260Z'
+}
+{
+  message: 'Added backlink : https://theduran.com/d',
+  level: 'debug',
+  timestamp: '2025-06-06T19:01:32.563Z'
+}
+{
+  message: 'Duplicate entry : https://theduran.com/d',
+  level: 'warn',
+  timestamp: '2025-06-06T19:01:37.902Z'
+}
+{
+  message: 'Error in PUT /backlinks/68433b0cef7c3d912160e8b3: MongoServerError: Plan executor error during findAndModify :: caused by :: E11000 duplicate key error collection: p9-seo.backlinks index: url_1 dup key: { url: "https://theduran.com/" }\n' +
+    '    at Connection.sendCommand (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\cmap\\connection.js:299:27)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n' +
+    '    at async Connection.command (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\cmap\\connection.js:327:26)\n' +
+    '    at async Server.command (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\sdam\\server.js:168:29)\n' +
+    '    at async FindOneAndUpdateOperation.executeCommand (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\operations\\command.js:76:16)\n' +
+    '    at async FindOneAndUpdateOperation.execute (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\operations\\find_and_modify.js:85:24)\n' +
+    '    at async tryOperation (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\operations\\execute_operation.js:207:20)\n' +
+    '    at async executeOperation (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\operations\\execute_operation.js:75:16)\n' +
+    '    at async Collection.findOneAndUpdate (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\collection.js:500:16)\n' +
+    '    at async model.Query._findOneAndUpdate (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongoose\\lib\\query.js:3513:13)',
+  level: 'error',
+  timestamp: '2025-06-06T19:01:58.801Z'
+}
+{
+  message: 'Error in PUT /backlinks/68433b0cef7c3d912160e8b3: MongoServerError: Plan executor error during findAndModify :: caused by :: E11000 duplicate key error collection: p9-seo.backlinks index: url_1 dup key: { url: "https://theduran.com/" }\n' +
+    '    at Connection.sendCommand (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\cmap\\connection.js:299:27)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n' +
+    '    at async Connection.command (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\cmap\\connection.js:327:26)\n' +
+    '    at async Server.command (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\sdam\\server.js:168:29)\n' +
+    '    at async FindOneAndUpdateOperation.executeCommand (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\operations\\command.js:76:16)\n' +
+    '    at async FindOneAndUpdateOperation.execute (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\operations\\find_and_modify.js:85:24)\n' +
+    '    at async tryOperation (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\operations\\execute_operation.js:207:20)\n' +
+    '    at async executeOperation (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\operations\\execute_operation.js:75:16)\n' +
+    '    at async Collection.findOneAndUpdate (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\collection.js:500:16)\n' +
+    '    at async model.Query._findOneAndUpdate (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongoose\\lib\\query.js:3513:13)',
+  level: 'error',
+  timestamp: '2025-06-06T19:02:01.169Z'
+}
+{
+  message: 'Error in PUT /backlinks/68433b0cef7c3d912160e8b3: MongoServerError: Plan executor error during findAndModify :: caused by :: E11000 duplicate key error collection: p9-seo.backlinks index: url_1 dup key: { url: "https://theduran.com/" }\n' +
+    '    at Connection.sendCommand (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\cmap\\connection.js:299:27)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n' +
+    '    at async Connection.command (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\cmap\\connection.js:327:26)\n' +
+    '    at async Server.command (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\sdam\\server.js:168:29)\n' +
+    '    at async FindOneAndUpdateOperation.executeCommand (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\operations\\command.js:76:16)\n' +
+    '    at async FindOneAndUpdateOperation.execute (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\operations\\find_and_modify.js:85:24)\n' +
+    '    at async tryOperation (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\operations\\execute_operation.js:207:20)\n' +
+    '    at async executeOperation (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\operations\\execute_operation.js:75:16)\n' +
+    '    at async Collection.findOneAndUpdate (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\collection.js:500:16)\n' +
+    '    at async model.Query._findOneAndUpdate (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongoose\\lib\\query.js:3513:13)',
+  level: 'error',
+  timestamp: '2025-06-06T19:02:02.299Z'
+}
+{
+  message: 'Error in PUT /backlinks/68433b0cef7c3d912160e8b3: MongoServerError: Plan executor error during findAndModify :: caused by :: E11000 duplicate key error collection: p9-seo.backlinks index: url_1 dup key: { url: "https://theduran.com/" }\n' +
+    '    at Connection.sendCommand (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\cmap\\connection.js:299:27)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n' +
+    '    at async Connection.command (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\cmap\\connection.js:327:26)\n' +
+    '    at async Server.command (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\sdam\\server.js:168:29)\n' +
+    '    at async FindOneAndUpdateOperation.executeCommand (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\operations\\command.js:76:16)\n' +
+    '    at async FindOneAndUpdateOperation.execute (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\operations\\find_and_modify.js:85:24)\n' +
+    '    at async tryOperation (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\operations\\execute_operation.js:207:20)\n' +
+    '    at async executeOperation (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\operations\\execute_operation.js:75:16)\n' +
+    '    at async Collection.findOneAndUpdate (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongodb\\lib\\collection.js:500:16)\n' +
+    '    at async model.Query._findOneAndUpdate (C:\\Users\\HP5CD\\OneDrive\\Desktop\\p9-seo\\node_modules\\mongoose\\lib\\query.js:3513:13)',
+  level: 'error',
+  timestamp: '2025-06-06T19:02:02.674Z'
+}
+{
+  message: 'PUT /backlinks/68433b0cef7c3d912160e8b3 - Not found',
+  level: 'warn',
+  timestamp: '2025-06-06T19:02:44.850Z'
+}
+{
+  message: 'PUT /backlinks/68433b0cef7c3d912160e8b3 - Not found',
+  level: 'warn',
+  timestamp: '2025-06-06T19:02:54.017Z'
+}
+{
+  message: 'PUT /backlinks/68433b0cef7c3d912160e8b3 - Not found',
+  level: 'warn',
+  timestamp: '2025-06-06T19:02:55.491Z'
+}
+{
+  message: 'PUT /backlinks/68433b0cef7c3d912160e8b3 - Not found',
+  level: 'warn',
+  timestamp: '2025-06-06T19:03:00.155Z'
+}
+{
+  message: 'PUT /backlinks/68433b0cef7c3d912160e8b3 - Not found',
+  level: 'warn',
+  timestamp: '2025-06-06T19:03:00.605Z'
+}
+{
+  message: 'PUT /backlinks/68433b0cef7c3d912160e8b3 - Not found',
+  level: 'warn',
+  timestamp: '2025-06-06T19:03:02.182Z'
+}
+{
+  message: 'PUT /backlinks/68433b0cef7c3d912160e8b3 - Not found',
+  level: 'warn',
+  timestamp: '2025-06-06T19:03:02.809Z'
+}
+{
+  message: 'PUT /backlinks/68433b0cef7c3d912160e8b3 - Not found',
+  level: 'warn',
+  timestamp: '2025-06-06T19:03:02.984Z'
+}
+{
+  message: 'PUT /backlinks/68433b0cef7c3d912160e8b3 - Not found',
+  level: 'warn',
+  timestamp: '2025-06-06T19:03:03.214Z'
+}
+{
+  message: 'Duplicate entry : https://theduran.com/',
+  level: 'warn',
+  timestamp: '2025-06-06T19:15:49.276Z'
+}
+{
+  message: 'Duplicate entry : https://theduran.com/',
+  level: 'warn',
+  timestamp: '2025-06-06T19:18:20.826Z'
+}
+{
+  message: 'Added backlink : https://forums.focus-entmt.com/',
+  level: 'debug',
+  timestamp: '2025-06-06T19:19:07.259Z'
+}
+{
+  message: 'Added backlink : https://forum.zenstudios.com/',
+  level: 'debug',
+  timestamp: '2025-06-07T04:32:28.078Z'
+}
+{
+  message: 'Added backlink : https://www.prestashop.com/forums/profile/1661288-roanporter76gmailc/?tab=field_core_pfield_19',
+  level: 'debug',
+  timestamp: '2025-06-08T17:27:15.852Z'
+}
+{
+  message: 'Added backlink : https://www.bigoven.com/',
+  level: 'debug',
+  timestamp: '2025-06-08T17:27:46.921Z'
+}
+{
+  message: 'Added backlink : https://www.colourinyourlife.com.au/',
+  level: 'debug',
+  timestamp: '2025-06-09T04:33:06.635Z'
+}
+{
+  message: 'Added backlink : https://trove.nla.gov.au/',
+  level: 'debug',
+  timestamp: '2025-06-09T04:33:38.904Z'
+}
+{
+  message: 'Added backlink : https://leanpub.com/',
+  level: 'debug',
+  timestamp: '2025-06-09T04:34:42.340Z'
+}
+{
+  message: 'Added backlink : https://www.4shared.com/',
+  level: 'debug',
+  timestamp: '2025-06-09T04:35:46.314Z'
+}
+{
+  message: 'Added backlink : https://www.domestika.org/',
+  level: 'debug',
+  timestamp: '2025-06-09T04:37:58.325Z'
+}

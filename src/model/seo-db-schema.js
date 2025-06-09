@@ -11,7 +11,7 @@ const backlinkSchema = new mongoose.Schema({
     status: {type: String, required: true}, // e.g  Verified, Not verified, Working, Not Working
     createdBy: {type: String, required : true},
     createdAt: {type: Date, default : Date.now},
-    notes: { type: String }
+    notes: { type: String },
 }, { timestamps: true });
 
 const Backlink = mongoose.model('Backlink', backlinkSchema);
