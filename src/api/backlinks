@@ -1,9 +1,96 @@
 const logger = require('../../logger');
-
+const multer = require('multer');
+const XLSX = require('xlsx');
 const express = require('express');
 const Backlink = require('../model/seo-db-schema');
 
 const router = express.Router();
+
+const storage = multer.memoryStorage();
+const upload = multer({ storage });
+
+//Uploading an excel sheet and add it's content to database
+router.post('/upload', upload.single('file'), async (req, res) => {
+    try {
+        const workbook = XLSX.read(req.file.buffer, { type: 'buffer' });
+        const sheetName = workbook.SheetNames[0];
+        const sheet = workbook.Sheets[sheetName];
+        const data = XLSX.utils.sheet_to_json(sheet);
+
+        const normalizedData = data.map(entry => {
+            const normalizedEntry = {};
+            Object.keys(entry).forEach(key => {
+                const newKey = key.trim().replace(/\s+/g, '').toLowerCase();
+                normalizedEntry[newKey] = entry[key];
+            });
+
+            return {
+                url: normalizedEntry.url,
+                backlinkType: normalizedEntry.backlinktype,
+                domainAuthority: normalizedEntry.domainauthority,
+                spamScore: normalizedEntry.spamscore,
+                niche: normalizedEntry.niche,
+                status: normalizedEntry.status,
+                createdBy: normalizedEntry.createdby,
+                notes: normalizedEntry.notes || ''
+            };
+        });
+
+        let successfulInserts  = 0;
+        let skippedRecords = 0;
+        for (let entry of normalizedData){
+            if (
+                !entry.url ||
+                !entry.backlinkType ||
+                entry.domainAuthority == null ||
+                entry.spamScore == null ||
+                !entry.niche ||
+                !entry.status ||
+                !entry.createdBy
+            ) {
+                console.error("Missing field in entry:", entry);
+                skippedRecords++;
+                continue;
+            }
+
+            try {
+                const existing = await Backlink.findOne({ url: entry.url });
+                if (existing) {
+                    skippedRecords++;
+                    continue;
+                }
+                const newBacklink = new Backlink(entry);
+                await newBacklink.save();
+                successfulInserts++;
+                console.log("Saved:", entry.url);
+            } catch (err) {
+                console.error("Error saving:", entry.url, err.message);
+                skippedRecords++;
+            }
+        }
+
+        const backlinks = normalizedData.map(row => ({
+            url: row.url,
+            domainAuthority: row.domainAuthority,
+            spamScore: row.spamScore,
+            backlinkType: row.backlinkType,
+            niche: row.niche,
+            status: row.status,
+            createdBy: row.createdBy,
+            notes: row.notes
+        }));
+
+
+        return res.status(200).json({ 
+            message: 'File uploaded and data saved successfully.',
+            recordsAdded: successfulInserts,
+            recordsSkipped: skippedRecords
+        });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ message: 'Error processing file.' });
+    }
+});
 
 // Create a Backlink (POST)
 router.post('/', async (req, res) => {
@@ -20,7 +107,7 @@ router.post('/', async (req, res) => {
         const backlink = new Backlink(req.body);
         const savedBacklink = await backlink.save();
         logger.debug(`Added backlink : ${req.body.url}`);
-        res.status(201).json(savedBacklink);
+        return res.status(201).json(savedBacklink);
     } catch (error) {
         logger.error(`Error in POST(Backlinks) : ${error.stack}`)
         return res.status(400).json({ 
@@ -50,10 +137,10 @@ router.get('/', async (req, res) => {
         }
 
         const backlinks = await Backlink.find(query);
-        res.status(200).json({ status: 'success', data: backlinks });
+        return res.status(200).json({ status: 'success', data: backlinks });
     } catch (error) {
         logger.error(`Error in GET(Backlinks) : ${error.stack}`);
-        res.status(500).json({ status: 'error', message: error.message });
+        return res.status(500).json({ status: 'error', message: error.message });
     }
 });
 
@@ -91,7 +178,7 @@ router.put('/:id', async (req, res) => {
                 message: "Backlink not found" 
             });
         }
-        res.status(200).json(updatedBacklink);
+        return res.status(200).json(updatedBacklink);
     } catch (error) {
         logger.error(`Error in PUT /backlinks/${req.params.id}: ${error.stack}`);
         return res.status(400).json({
@@ -112,7 +199,7 @@ router.delete('/:id', async (req, res) => {
                 message: "Backlink not found" 
             });
         }
-        res.status(200).json({ message: "Backlink deleted" });
+        return res.status(200).json({ message: "Backlink deleted" });
     } catch (error) {
         logger.error(`Error in DELETE /backlinks/${req.params.id}: ${error.stack}`);
         return res.status(500).json({ 
