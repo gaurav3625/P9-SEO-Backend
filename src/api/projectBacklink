@@ -1,0 +1,117 @@
+const express = require('express');
+const mongoose = require('mongoose');
+const router = express.Router();
+const Backlink = require('../model/seo-db-schema');
+const extractDomain = require('../utils/extractDomain');
+const Project = require('../model/Project');
+
+router.post('/submit', async (req, res) => {
+  try {
+    const {
+      projectCode,
+      submissionUrl,
+      targetPage,
+      keyword,
+      notes,
+      date,
+      domainAuthority,
+      spamScore,
+      backlinkType,
+      niche,
+      status,
+      createdBy
+    } = req.body;
+
+    if (!projectCode || !submissionUrl || !targetPage || !keyword || !createdBy) {
+      return res.status(400).json({ message: 'Missing required fields' });
+    }
+
+    const project = await Project.findOne({ projectCode });
+    if (!project) {
+      return res.status(400).json({ message: 'Invalid project code' });
+    }
+
+    const domain = extractDomain(submissionUrl);
+    let backlink = await Backlink.findOne({ url: { $regex: domain, $options: 'i' } });
+
+    if (!backlink) {
+      if (
+        domainAuthority === undefined ||
+        spamScore === undefined ||
+        backlinkType === undefined ||
+        niche === undefined ||
+        status === undefined
+      ) {
+        return res.status(400).json({ message: 'Domain not found. DA, spamScore, backlinkType, niche, status, and createdBy are required to create new domain.' });
+      }
+
+      await Backlink.create({
+        url: domain,
+        domainAuthority,
+        spamScore,
+        backlinkType,
+        niche,
+        status,
+        createdBy,
+        notes: '',
+        createdAt: new Date(),
+        updatedAt: new Date()
+      });
+    }
+
+    const collectionName = `${projectCode}_backlinks`;
+    const ProjectBacklinkModel = mongoose.model(collectionName, new mongoose.Schema({
+      projectCode: String,
+      keyword: String,
+      submissionUrl: String,
+      targetPage: String,
+      date: { type: Date, default: Date.now },
+      notes: String
+    }), collectionName);
+
+    const result = await ProjectBacklinkModel.create({
+      projectCode,
+      keyword,
+      submissionUrl,
+      targetPage,
+      date: date ? new Date(date) : new Date(),
+      notes
+    });
+
+    res.status(201).json(result);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Server Error');
+  }
+});
+
+
+// GET all backlinks for one project
+router.get('/:projectCode', async (req, res) => {
+  try {
+    const { projectCode } = req.params;
+    const colName = `${projectCode}_backlinks`;
+    const raw = await mongoose.connection
+      .collection(colName)
+      .find({})
+      .toArray();
+
+    // For each row, look up the domain’s metadata and merge
+    const enriched = await Promise.all(raw.map(async doc => {
+      const domain = extractDomain(doc.submissionUrl);
+      const meta  = await Backlink.findOne(
+        { url: { $regex: `^${domain}$`, $options:'i' } },
+        'domainAuthority spamScore backlinkType niche status'
+      ).lean();
+      return { ...doc, ...(meta||{}) };
+    }));
+
+    res.json({ data: enriched });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+
+module.exports = router;
