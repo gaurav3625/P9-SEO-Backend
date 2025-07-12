@@ -1,0 +1,171 @@
+const express = require('express');
+const router = express.Router();
+const scrapeLinks = require('../utils/scrapeLinks');
+const ScrapedBacklink = require('../model/scrapedBacklink');
+const Backlink = require('../model/seo-db-schema');
+const logger = require('../../logger');
+
+
+
+const getExistingUrls = async (urls) => {
+  const scraped = await ScrapedBacklink.find({ url: { $in: urls } }, 'url');
+  const main = await Backlink.find({ url: { $in: urls } }, 'url');
+  const existing = new Set([...scraped, ...main].map(d => d.url));
+  return existing;
+};
+
+router.post('/submit-url', async (req, res) => {
+  const { pageUrl } = req.body;
+  if (!pageUrl || !pageUrl.startsWith('http')) {
+    return res.status(400).json({ error: 'Invalid URL submitted.' });
+  }
+
+  try {
+    const links = await scrapeLinks(pageUrl);
+    const normalized = links
+      .map(link => {
+        try {
+          const urlObj = new URL(link.trim());
+          return `${urlObj.protocol}//${urlObj.hostname}`;
+        } catch {
+          return null;
+        }
+      })
+      .filter(Boolean);
+
+    const existing = await getExistingUrls(normalized);
+
+    const entries = normalized
+      .filter(url => !existing.has(url))
+      .map(url => ({
+        url,
+        anchor: '',
+        status: '',
+        niche: '',
+        backlinkType: '',
+        domainAuthority: 0,
+        spamScore: 0,
+        rejected: false
+      }));
+
+    if (!entries.length) {
+      logger.error(`POST /submit-url failed: ${err.message}`);
+      return res.status(200).json({ message: 'No new links to insert.', count: 0 });
+    }
+
+    await ScrapedBacklink.insertMany(entries, { ordered: false });
+    res.status(200).json({ message: 'Links scraped and stored.', count: entries.length });
+  } catch (err) {
+    console.error('Scraping failed:', err.message);
+    logger.error(`POST /submit-url failed: ${err.message}`);
+    res.status(500).json({ error: 'Scraping failed: ' + err.message });
+  }
+});
+
+router.get('/opportunities', async (req, res) => {
+    try {
+        const data = await ScrapedBacklink.find();
+        res.json(data);
+    } catch (err) {
+        logger.error(`GET /opportunities failed: ${err.message}`);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// router.put('/opportunities/:id', async (req, res) => {
+//     try {
+//         const updated = await ScrapedBacklink.findByIdAndUpdate(
+//             req.params.id,
+//             req.body,
+//             { new: true, runValidators: true }
+//         );
+
+//         if (!updated) return res.status(404).json({ message: 'Backlink not found.' });
+
+//         res.json(updated);
+//     } catch (error) {
+//         console.error("Update error:", error.message);
+//         res.status(400).json({ message: error.message });
+//     }
+// });
+router.put('/:id', async (req, res) => {
+  try {
+    const updated = await ScrapedBacklink.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    if (!updated) return res.status(404).json({ error: 'Backlink not found' });
+    res.status(200).json({ message: 'Backlink updated successfully', data: updated });
+  } catch (err) {
+    console.error('Update error:', err.message);
+    logger.error(`PUT /scrape/${req.params.id} failed: ${err.message}`);
+    res.status(500).json({ error: 'Update failed: ' + err.message });
+  }
+});
+
+router.post('/import-text', async (req, res) => {
+  const { urls } = req.body;
+  if (!Array.isArray(urls) || urls.length === 0) {
+    return res.status(400).json({ error: 'No URLs provided' });
+  }
+
+  const extracted = urls
+    .map(u => {
+      try {
+        const urlObj = new URL(u.trim());
+        return `${urlObj.protocol}//${urlObj.hostname}`;
+      } catch {
+        return null;
+      }
+    })
+    .filter(Boolean);
+
+  const existing = await getExistingUrls(extracted);
+
+  const entries = extracted
+    .filter(url => !existing.has(url))
+    .map(url => ({
+      url,
+      anchor: '',
+      status: '',
+      niche: '',
+      backlinkType: '',
+      domainAuthority: 0,
+      spamScore: 0,
+      rejected: false
+    }));
+
+  if (!entries.length) {
+    return res.status(200).json({ message: 'No new URLs to import.', count: 0 });
+  }
+
+  try {
+    await ScrapedBacklink.insertMany(entries, { ordered: false });
+    res.status(200).json({ message: 'Imported from text.', count: entries.length });
+  } catch (err) {
+    console.error('Import error:', err.message);
+    logger.error(`POST /import-text failed: ${err.message}`);
+    res.status(500).json({ error: 'Failed to import links.' });
+  }
+});
+
+
+
+
+router.post('/transfer-link', async (req, res) => {
+    try {
+        const newLink = new Backlink(req.body);
+        await newLink.save();
+
+       // Remove from scraped backlinks by _id
+    const deleted = await ScrapedBacklink.findByIdAndDelete(req.body._id);
+    if (!deleted) {
+      console.warn(`ScrapedBacklink ${req.body._id} not found for deletion`);
+      logger.warn(`ScrapedBacklink ${req.body._id} not found during transfer deletion`);
+    }
+        res.status(200).json({ message: 'Transferred successfully.' , deletedId: req.body._id});
+    } catch (err) {
+        console.error('Transfer error:', err.message);
+        logger.error(`POST /transfer-link failed: ${err.message}`);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+module.exports = router;
