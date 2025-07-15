@@ -56,7 +56,7 @@ router.post('/submit-url', async (req, res) => {
     await ScrapedBacklink.insertMany(entries, { ordered: false });
     res.status(200).json({ message: 'Links scraped and stored.', count: entries.length });
   } catch (err) {
-    console.error('Scraping failed:', err.message);
+    // console.error('Scraping failed:', err.message);
     logger.error(`POST /submit-url failed: ${err.message}`);
     res.status(500).json({ error: 'Scraping failed: ' + err.message });
   }
@@ -94,7 +94,7 @@ router.put('/:id', async (req, res) => {
     if (!updated) return res.status(404).json({ error: 'Backlink not found' });
     res.status(200).json({ message: 'Backlink updated successfully', data: updated });
   } catch (err) {
-    console.error('Update error:', err.message);
+    // console.error('Update error:', err.message);
     logger.error(`PUT /scrape/${req.params.id} failed: ${err.message}`);
     res.status(500).json({ error: 'Update failed: ' + err.message });
   }
@@ -140,7 +140,7 @@ router.post('/import-text', async (req, res) => {
     await ScrapedBacklink.insertMany(entries, { ordered: false });
     res.status(200).json({ message: 'Imported from text.', count: entries.length });
   } catch (err) {
-    console.error('Import error:', err.message);
+    // console.error('Import error:', err.message);
     logger.error(`POST /import-text failed: ${err.message}`);
     res.status(500).json({ error: 'Failed to import links.' });
   }
@@ -157,12 +157,12 @@ router.post('/transfer-link', async (req, res) => {
        // Remove from scraped backlinks by _id
     const deleted = await ScrapedBacklink.findByIdAndDelete(req.body._id);
     if (!deleted) {
-      console.warn(`ScrapedBacklink ${req.body._id} not found for deletion`);
+      // console.warn(`ScrapedBacklink ${req.body._id} not found for deletion`);
       logger.warn(`ScrapedBacklink ${req.body._id} not found during transfer deletion`);
     }
         res.status(200).json({ message: 'Transferred successfully.' , deletedId: req.body._id});
     } catch (err) {
-        console.error('Transfer error:', err.message);
+        // console.error('Transfer error:', err.message);
         logger.error(`POST /transfer-link failed: ${err.message}`);
         res.status(500).json({ error: err.message });
     }

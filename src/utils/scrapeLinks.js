@@ -1,4 +1,5 @@
 const puppeteer = require('puppeteer');
+const logger = require('../../logger');
 
 module.exports = async function scrapeLinks(pageUrl) {
   const browser = await puppeteer.launch({
@@ -24,7 +25,9 @@ module.exports = async function scrapeLinks(pageUrl) {
             await btn.click();
             await page.waitForTimeout(1000);
             clicked = true;
-          } catch {}
+          } catch (e) {
+            logger.debug(`Failed to click button: ${e.message}`);
+          }
         }
       }
     } while (clicked);
@@ -48,7 +51,9 @@ module.exports = async function scrapeLinks(pageUrl) {
     for (const h of hrefs) {
       try {
         linkSet.add(new URL(h).origin);
-      } catch {}
+      } catch (e) {
+        logger.debug(`Invalid URL skipped: ${h}`);
+      }
     }
   }
 
@@ -71,24 +76,28 @@ module.exports = async function scrapeLinks(pageUrl) {
   );
 
   try {
+    logger.info(`Scraping started for ${pageUrl}`);
     const result = await Promise.race([
       (async () => {
         await page.goto(pageUrl, { waitUntil: 'networkidle2' });
         await expandAndScroll();
         await collectOrigins();
+
         const pageLinks = await getPaginationLinks();
         for (const href of pageLinks) {
           if (!visited.has(href)) {
             visited.add(href);
             try {
+              logger.debug(`Visiting pagination link: ${href}`);
               await page.goto(href, { waitUntil: 'networkidle2' });
               await expandAndScroll();
               await collectOrigins();
             } catch (e) {
-              console.error('Pagination load failed:', href, e.message);
+              logger.warn(`Pagination load failed: ${href} | ${e.message}`);
             }
           }
         }
+        logger.info(`Scraping completed. ${linkSet.size} unique domains found.`);
         return Array.from(linkSet);
       })(),
       timeoutPromise
@@ -96,6 +105,7 @@ module.exports = async function scrapeLinks(pageUrl) {
     await browser.close();
     return result;
   } catch (err) {
+    logger.error(`Scraping error for ${pageUrl}: ${err.message}`);
     await browser.close();
     throw err;
   }
