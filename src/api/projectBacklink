@@ -4,6 +4,7 @@ const router = express.Router();
 const Backlink = require('../model/seo-db-schema');
 const extractDomain = require('../utils/extractDomain');
 const Project = require('../model/Project');
+const logger = require('../../logger');
 
 router.post('/submit', async (req, res) => {
   try {
@@ -23,11 +24,13 @@ router.post('/submit', async (req, res) => {
     } = req.body;
 
     if (!projectCode || !submissionUrl || !targetPage || !keyword || !createdBy) {
+      logger.warn('POST /submit - Missing required fields');
       return res.status(400).json({ message: 'Missing required fields' });
     }
 
     const project = await Project.findOne({ projectCode });
     if (!project) {
+      logger.warn(`POST /submit - Invalid projectCode: ${projectCode}`);
       return res.status(400).json({ message: 'Invalid project code' });
     }
 
@@ -42,6 +45,7 @@ router.post('/submit', async (req, res) => {
         niche === undefined ||
         status === undefined
       ) {
+        logger.warn(`POST /submit - Domain ${domain} not found and required metadata missing`);
         return res.status(400).json({ message: 'Domain not found. DA, spamScore, backlinkType, niche, status, and createdBy are required to create new domain.' });
       }
 
@@ -57,6 +61,8 @@ router.post('/submit', async (req, res) => {
         createdAt: new Date(),
         updatedAt: new Date()
       });
+
+      logger.info(`New domain created: ${domain}`);
     }
 
     const collectionName = `${projectCode}_backlinks`;
@@ -78,40 +84,39 @@ router.post('/submit', async (req, res) => {
       notes
     });
 
+    logger.info(`Backlink submitted to project ${projectCode}: ${submissionUrl}`);
     res.status(201).json(result);
   } catch (err) {
-    console.error(err);
+    logger.error(`POST /submit - ${err.stack}`);
     res.status(500).send('Server Error');
   }
 });
 
-
-// GET all backlinks for one project
 router.get('/:projectCode', async (req, res) => {
   try {
     const { projectCode } = req.params;
     const colName = `${projectCode}_backlinks`;
+
     const raw = await mongoose.connection
       .collection(colName)
       .find({})
       .toArray();
 
-    // For each row, look up the domain’s metadata and merge
     const enriched = await Promise.all(raw.map(async doc => {
       const domain = extractDomain(doc.submissionUrl);
-      const meta  = await Backlink.findOne(
-        { url: { $regex: `^${domain}$`, $options:'i' } },
+      const meta = await Backlink.findOne(
+        { url: { $regex: `^${domain}$`, $options: 'i' } },
         'domainAuthority spamScore backlinkType niche status'
       ).lean();
-      return { ...doc, ...(meta||{}) };
+      return { ...doc, ...(meta || {}) };
     }));
 
+    logger.info(`Fetched backlinks for project ${projectCode}, count: ${enriched.length}`);
     res.json({ data: enriched });
   } catch (err) {
-    console.error(err);
+    logger.error(`GET /:projectCode - ${err.stack}`);
     res.status(500).json({ message: 'Server error' });
   }
 });
-
 
 module.exports = router;
