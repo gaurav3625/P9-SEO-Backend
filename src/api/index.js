@@ -3,7 +3,7 @@ const serverless = require('serverless-http');
 const mongoose = require('mongoose');
 const bodyParser = require('body-parser');
 const cors = require('cors');
-const config = require('../config');
+const config = require('../../config');
 
 const backlinkRoutes = require('./backlinks');
 const scrapeRoutes = require('./scrape');
