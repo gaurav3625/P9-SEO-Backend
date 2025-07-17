@@ -7,7 +7,7 @@ const config = require('../../config');
 
 const backlinkRoutes = require('./backlinks');
 const scrapeRoutes = require('./scrape');
-const indexingCheckRoute = require('./indexingCheck');
+// const indexingCheckRoute = require('./indexingCheck');
 const authRoute = require('./auth');
 const projectBacklinkRoute = require('./projectBacklink');
 const projectRoutes = require('./project');
@@ -17,7 +17,7 @@ app.use(cors({ origin: config.corsOrigin }));
 app.use(bodyParser.json());
 
 app.use('/api/scrape', scrapeRoutes);
-app.use('/api/indexingCheck', indexingCheckRoute);
+// app.use('/api/indexingCheck', indexingCheckRoute);
 app.use('/api/auth', authRoute);
 app.use('/api/projects', projectRoutes);
 app.use('/api/project-backlinks', projectBacklinkRoute);
