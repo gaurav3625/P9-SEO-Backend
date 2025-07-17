@@ -1,12 +1,13 @@
-const logger = require('../../logger');
-const multer = require('multer');
-const XLSX = require('xlsx');
 const express = require('express');
+const multer  = require('multer');
+const XLSX    = require('xlsx');
+const logger  = require('../../logger');
 const Backlink = require('../model/seo-db-schema');
 
 const router = express.Router();
-const storage = multer.memoryStorage();
-const upload = multer({ storage });
+
+// In‑memory uploads only
+const upload = multer({ storage: multer.memoryStorage() });
 
 router.get('/check/:domain', async (req, res) => {
   try {
@@ -16,12 +17,10 @@ router.get('/check/:domain', async (req, res) => {
     });
     res.json({ exists });
   } catch (err) {
-    // console.error('Error in GET /api/backlinks/check/:domain', err);
     logger.error('Error in GET /api/backlinks/check/:domain', err);
     res.status(500).json({ exists: false });
   }
 });
-
 
 router.get('/domain/:domain', async (req, res) => {
   try {
@@ -33,198 +32,178 @@ router.get('/domain/:domain', async (req, res) => {
     const { domainAuthority, spamScore, backlinkType, niche, status } = b;
     res.json({ domainAuthority, spamScore, backlinkType, niche, status });
   } catch (err) {
-    // console.error('Error in GET /api/backlinks/domain/:domain', err);
     logger.error('Error in GET /api/backlinks/domain/:domain', err);
     res.status(500).json({ message: err.message });
   }
 });
 
-// ─────────────────────────────────────────────────────────────────
-// Upload Excel and bulk insert
+// ─── Upload Excel and bulk insert ──────────────────────────────────────
 router.post('/upload', upload.single('file'), async (req, res) => {
   try {
-    const workbook = XLSX.read(req.file.buffer, { type: 'buffer' });
+    // read workbook from buffer
+    const workbook  = XLSX.read(req.file.buffer, { type: 'buffer' });
     const sheetName = workbook.SheetNames[0];
-    const sheet = workbook.Sheets[sheetName];
-    const data = XLSX.utils.sheet_to_json(sheet);
+    const sheet     = workbook.Sheets[sheetName];
+    const data      = XLSX.utils.sheet_to_json(sheet);
 
     const normalizedData = data.map(entry => {
-      const normalizedEntry = {};
+      const obj = {};
       Object.keys(entry).forEach(key => {
-        const newKey = key.trim().replace(/\s+/g, '').toLowerCase();
-        normalizedEntry[newKey] = entry[key];
+        const clean = key.trim().replace(/\s+/g, '').toLowerCase();
+        obj[clean] = entry[key];
       });
       return {
-        url: normalizedEntry.url,
-        backlinkType: normalizedEntry.backlinktype,
-        domainAuthority: normalizedEntry.domainauthority,
-        spamScore: normalizedEntry.spamscore,
-        niche: normalizedEntry.niche,
-        status: normalizedEntry.status,
-        createdBy: normalizedEntry.createdby,
-        notes: normalizedEntry.notes || ''
+        url:             obj.url,
+        backlinkType:    obj.backlinktype,
+        domainAuthority: obj.domainauthority,
+        spamScore:       obj.spamscore,
+        niche:           obj.niche,
+        status:          obj.status,
+        createdBy:       obj.createdby,
+        notes:           obj.notes || ''
       };
     });
 
     let successfulInserts = 0, skippedRecords = 0;
-    for (let entry of normalizedData) {
+    for (const entry of normalizedData) {
+      // skip incomplete
       if (
-        !entry.url   ||
+        !entry.url ||
         !entry.backlinkType ||
         entry.domainAuthority == null ||
-        entry.spamScore == null ||
+        entry.spamScore       == null ||
         !entry.niche ||
         !entry.status ||
         !entry.createdBy
       ) {
-        logger.warn(`Upload skipped record (missing fields): ${JSON.stringify(entry)}`);
+        logger.warn(`Skipped (missing fields): ${JSON.stringify(entry)}`);
         skippedRecords++;
         continue;
       }
+
       try {
-        const existing = await Backlink.findOne({ url: entry.url });
-        if (existing) { skippedRecords++; continue; }
+        const exists = await Backlink.findOne({ url: entry.url });
+        if (exists) { 
+          skippedRecords++; 
+          continue; 
+        }
         await new Backlink(entry).save();
         successfulInserts++;
       } catch (err) {
-        logger.error(`Upload save error for ${entry.url}: ${err.message}`);
+        logger.error(`Save error for ${entry.url}: ${err.message}`);
         skippedRecords++;
       }
     }
 
-    return res.status(200).json({
-      message: 'File uploaded and data saved successfully.',
-      recordsAdded: successfulInserts,
-      recordsSkipped
+    res.status(200).json({
+      message:       'File processed.',
+      recordsAdded:  successfulInserts,
+      recordsSkipped: skippedRecords
     });
   } catch (error) {
-    // console.error(error);
-    logger.error(error);
-    return res.status(500).json({ message: 'Error processing file.' });
+    logger.error('Error processing upload:', error);
+    res.status(500).json({ message: 'Error processing file.' });
   }
 });
 
-// Create a Backlink (POST)
+// ─── CRUD routes ────────────────────────────────────────────────────────
+
+// Create
 router.post('/', async (req, res) => {
   try {
     const existing = await Backlink.findOne({ url: req.body.url });
     if (existing) {
-      logger.warn(`Duplicate entry : ${req.body.url}`);
+      logger.warn(`Duplicate: ${req.body.url}`);
       return res.status(400).json({
         status: 'fail',
-        message: "Backlink with this website already exists."
+        message: 'Backlink already exists.'
       });
     }
     const backlink = new Backlink(req.body);
-    const savedBacklink = await backlink.save();
-    logger.debug(`Added backlink : ${req.body.url}`);
-    return res.status(201).json(savedBacklink);
-  } catch (error) {
-    logger.error(`Error in POST(Backlinks) : ${error.stack}`);
-    return res.status(400).json({
-      status: 'error',
-      message: error.message
-    });
+    const saved    = await backlink.save();
+    logger.debug(`Added backlink: ${req.body.url}`);
+    res.status(201).json(saved);
+  } catch (err) {
+    logger.error(`POST /backlinks error: ${err.stack}`);
+    res.status(400).json({ status: 'error', message: err.message });
   }
 });
 
-// Read all Backlinks (GET with filters and exclude list)
+// Read all with filters
 router.get('/', async (req, res) => {
   try {
-    const { url, domainAuthority, status, backlinkType, niche, exclude, minDA, maxDA } = req.query;
-    let query = {};
+    const {
+      url, domainAuthority, status,
+      backlinkType, niche, exclude
+    } = req.query;
 
-    if (url) query.url = { $regex: url, $options: 'i' };
-    if (domainAuthority) query.domainAuthority = parseInt(domainAuthority);
-    if (status) query.status = { $in: status.split(',') };
-    if (backlinkType) query.backlinkType = { $in: backlinkType.split(',') };
-    if (niche) query.niche = { $in: niche.split(',') };
+    const query = {};
+    if (url)              query.url           = { $regex: url, $options: 'i' };
+    if (domainAuthority)  query.domainAuthority = +domainAuthority;
+    if (status)           query.status        = { $in: status.split(',') };
+    if (backlinkType)     query.backlinkType  = { $in: backlinkType.split(',') };
+    if (niche)            query.niche         = { $in: niche.split(',') };
     if (exclude) {
-      const excludeUrls = typeof exclude === 'string' ? exclude.split(',') : exclude;
+      const list = Array.isArray(exclude) ? exclude : exclude.split(',');
       query.url = query.url
-        ? { $and: [query.url, { $nin: excludeUrls }] }
-        : { $nin: excludeUrls };
-    }
-    if (req.query.daRanges) {
-      const ranges = req.query.daRanges.split(',').map(r => {
-        const [min, max] = r.split('-').map(Number);
-        return { domainAuthority: { $gte: min, $lte: max } };
-      });
-      query.$or = ranges;
+        ? { $and: [query.url, { $nin: list }] }
+        : { $nin: list };
     }
 
-    const backlinks = await Backlink.find(query);
-    return res.status(200).json({ status: 'success', data: backlinks });
-  } catch (error) {
-    logger.error(`Error in GET(Backlinks) : ${error.stack}`);
-    return res.status(500).json({ status: 'error', message: error.message });
+    const results = await Backlink.find(query);
+    res.status(200).json({ status: 'success', data: results });
+  } catch (err) {
+    logger.error(`GET /backlinks error: ${err.stack}`);
+    res.status(500).json({ status: 'error', message: err.message });
   }
 });
 
-// Read a single Backlink by ID (GET)
+// Read one
 router.get('/:id', async (req, res) => {
   try {
-    const backlink = await Backlink.findById(req.params.id);
-    if (!backlink) {
-      logger.warn(`GET /backlinks/${req.params.id} - Not found`);
-      return res.status(404).json({
-        status: 'fail',
-        message: "Backlink not found"
-      });
+    const b = await Backlink.findById(req.params.id);
+    if (!b) {
+      logger.warn(`GET /backlinks/${req.params.id} not found`);
+      return res.status(404).json({ status: 'fail', message: 'Not found' });
     }
-    res.status(200).json(backlink);
-  } catch (error) {
-    logger.error(`Error in GET /backlinks/${req.params.id}: ${error.stack}`);
-    return res.status(500).json({
-      status: 'error',
-      message: error.message
-    });
+    res.status(200).json(b);
+  } catch (err) {
+    logger.error(`GET /backlinks/${req.params.id} error: ${err.stack}`);
+    res.status(500).json({ status: 'error', message: err.message });
   }
 });
 
-// Update a Backlink (PUT)
+// Update
 router.put('/:id', async (req, res) => {
   try {
-    const updatedBacklink = await Backlink.findByIdAndUpdate(
+    const updated = await Backlink.findByIdAndUpdate(
       req.params.id,
       req.body,
       { new: true, runValidators: true }
     );
-    if (!updatedBacklink) {
-      logger.warn(`PUT /backlinks/${req.params.id} - Not found`);
-      return res.status(404).json({
-        status: 'fail',
-        message: "Backlink not found"
-      });
+    if (!updated) {
+      logger.warn(`PUT /backlinks/${req.params.id} not found`);
+      return res.status(404).json({ status: 'fail', message: 'Not found' });
     }
-    return res.status(200).json(updatedBacklink);
-  } catch (error) {
-    logger.error(`Error in PUT /backlinks/${req.params.id}: ${error.stack}`);
-    return res.status(400).json({
-      status: 'error',
-      message: error.message
-    });
+    res.status(200).json(updated);
+  } catch (err) {
+    logger.error(`PUT /backlinks/${req.params.id} error: ${err.stack}`);
+    res.status(400).json({ status: 'error', message: err.message });
   }
 });
 
-// Delete a Backlink (DELETE)
+// Delete
 router.delete('/:id', async (req, res) => {
   try {
-    const deletedBacklink = await Backlink.findByIdAndDelete(req.params.id);
-    if (!deletedBacklink) {
-      logger.warn(`DELETE /backlinks/${req.params.id} - Not found`);
-      return res.status(404).json({
-        status: 'fail',
-        message: "Backlink not found"
-      });
+    const deleted = await Backlink.findByIdAndDelete(req.params.id);
+    if (!deleted) {
+      logger.warn(`DELETE /backlinks/${req.params.id} not found`);
+      return res.status(404).json({ status: 'fail', message: 'Not found' });
     }
-    return res.status(200).json({ message: "Backlink deleted" });
-  } catch (error) {
-    logger.error(`Error in DELETE /backlinks/${req.params.id}: ${error.stack}`);
-    return res.status(500).json({
-      status: 'error',
-      message: error.message
-    });
+    res.status(200).json({ message: 'Deleted' });
+  } catch (err) {
+    logger.error(`DELETE /backlinks/${req.params.id} error: ${err.stack}`);
+    res.status(500).json({ status: 'error', message: err.message });
   }
 });
 

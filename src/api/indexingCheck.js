@@ -1,15 +1,24 @@
 const express   = require('express');
 const multer    = require('multer');
+const os        = require('os');
+const path      = require('path');
+const fs        = require('fs');
 const { createJob, updateJob, getJob, cancelJob } = require('../utils/jobManager');
 const xlsx      = require('xlsx');
 const puppeteer = require('puppeteer');
-const fs        = require('fs');
-const path      = require('path');
-const logger = require('../../logger');
-
+const logger    = require('../../logger');
 
 const router = express.Router();
-const upload = multer({ dest: 'uploads/' });
+
+// keep uploads in RAM
+const upload = multer({ storage: multer.memoryStorage() });
+
+// helper to get a writable tmp path
+function tmpFile(name) {
+  const dir = path.join(os.tmpdir(), 'indexingCheck');
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  return path.join(dir, name);
+}
 
 async function checkBatch(page, urls) {
   await page.goto('https://w3speedup.com/tools/google-index-checker/', { waitUntil: 'domcontentloaded' });
@@ -32,16 +41,16 @@ async function checkBatch(page, urls) {
     await new Promise(r => setTimeout(r, 5000));
   }
 
-  return page.evaluate(() => {
-    return Array.from(document.querySelectorAll('tr'))
+  return page.evaluate(() =>
+    Array.from(document.querySelectorAll('tr'))
       .map(tr => {
         const [u, idx] = tr.querySelectorAll('td');
         return u && idx
           ? { URL: u.innerText.trim(), Indexed: idx.innerText.trim() }
           : null;
       })
-      .filter(x => x);
-  });
+      .filter(x => x)
+  );
 }
 
 router.post('/', upload.single('file'), (req, res) => {
@@ -49,16 +58,17 @@ router.post('/', upload.single('file'), (req, res) => {
   res.status(202).json({ jobId });
 
   (async () => {
-    const filePath = req.file.path;
     let workbook, data, sheetName, urlKey, idxKey;
-    let total = 0;
+    const buffer = req.file.buffer;
 
     try {
-      workbook  = xlsx.readFile(filePath);
+      // read from the in-memory buffer
+      workbook  = xlsx.read(buffer, { type: 'buffer' });
       sheetName = workbook.SheetNames[0];
       data      = xlsx.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: '' });
 
-      const headers = Object.keys(data[0]).reduce((acc, k) => {
+      // detect URL and Indexed columns
+      const headers = Object.keys(data[0] || {}).reduce((acc, k) => {
         acc[k.trim().toLowerCase()] = k;
         return acc;
       }, {});
@@ -67,45 +77,33 @@ router.post('/', upload.single('file'), (req, res) => {
       if (!urlKey || !idxKey) throw new Error('Missing URL or Indexed columns');
 
       const pending = data.filter(r => !r[idxKey]?.toString().trim());
-      total = pending.length;
+      const total = pending.length;
 
       updateJob(jobId, { total, progress: 0, status: 'pending' });
-      console.log(`Job ${jobId}: total rows read = ${data.length}, pending rows = ${total}`);
-      logger.info(`Job ${jobId}: total rows read = ${data.length}, pending rows = ${total}`);
+      logger.info(`Job ${jobId}: ${data.length} rows, ${total} pending`);
 
-
+      // if nothing to check, write and finish
       if (total === 0) {
-        workbook.Sheets[sheetName] = xlsx.utils.json_to_sheet(data);
-        const outPath = path.join('uploads', `result_${jobId}.xlsx`);
+        const outPath = tmpFile(`result_${jobId}.xlsx`);
         xlsx.writeFile(workbook, outPath);
         updateJob(jobId, { status: 'done', progress: 100, filePath: outPath });
-        fs.unlinkSync(filePath);
         return;
       }
 
       const browser = await puppeteer.launch({
         headless: true,
-        args: ['--no-sandbox', '--disable-setuid-sandbox'],
-        // userDataDir: null
+        args: ['--no-sandbox', '--disable-setuid-sandbox']
       });
 
       const batchSize = 5;
-
       for (let i = 0; i < total; i += batchSize) {
         if (getJob(jobId)?.canceled) {
-          console.log(`Job ${jobId} canceled`);
-          logger.warn(`Job ${jobId} canceled by user`);
-          workbook.Sheets[sheetName] = xlsx.utils.json_to_sheet(data);
-          const outPath = path.join('uploads', `result_${jobId}.xlsx`);
-          xlsx.writeFile(workbook, outPath);
-          updateJob(jobId, { status: 'canceled', filePath: outPath });
-          await browser.close();
-          fs.unlinkSync(filePath);
-          return;
+          logger.warn(`Job ${jobId} canceled`);
+          break;
         }
 
-        const batchRows = pending.slice(i, i + batchSize);
-        const urls = batchRows.map(r => r[urlKey]);
+        const batch = pending.slice(i, i + batchSize);
+        const urls = batch.map(r => r[urlKey]);
 
         try {
           const page = await browser.newPage();
@@ -117,39 +115,39 @@ router.post('/', upload.single('file'), (req, res) => {
             const row = data.find(r => r[urlKey] === URL);
             if (row) row[idxKey] = Indexed;
           });
-        } catch (batchErr) {
-          console.error(`Job ${jobId}, batch ${i / batchSize + 1} failed:`, batchErr.message);
-          logger.error(`Job ${jobId}, batch ${i / batchSize + 1} failed: ${batchErr.message}`);
-
+        } catch (err) {
+          logger.error(`Job ${jobId}, batch ${i/batchSize+1} failed: ${err.message}`);
         }
 
         const done = Math.min(total, i + batchSize);
-        const currentProgress = Math.round((done / total) * 100);
-        updateJob(jobId, { progress: currentProgress });
+        const progress = Math.round((done / total) * 100);
+        updateJob(jobId, { progress });
       }
 
       await browser.close();
+
+      // write final workbook
+      const outPath = tmpFile(`result_${jobId}.xlsx`);
       workbook.Sheets[sheetName] = xlsx.utils.json_to_sheet(data);
-      const outPath = path.join('uploads', `result_${jobId}.xlsx`);
       xlsx.writeFile(workbook, outPath);
       updateJob(jobId, { status: 'done', progress: 100, filePath: outPath });
-    } catch (outerErr) {
-      console.error(`Error in indexing job ${jobId}:`, outerErr.message);
-      logger.error(`Job ${jobId} failed: ${outerErr.message}`);
-      const completed = data?.filter?.(r => r[idxKey])?.length || 0;
-      const currentProgress = total ? Math.round((completed / total) * 100) : 0;
+
+    } catch (err) {
+      logger.error(`Job ${jobId} error: ${err.message}`);
+      // attempt to save partial results
       if (workbook && data) {
+        const errorPath = tmpFile(`error_${jobId}.xlsx`);
         workbook.Sheets[sheetName] = xlsx.utils.json_to_sheet(data);
-        xlsx.writeFile(workbook, filePath);
+        xlsx.writeFile(workbook, errorPath);
+        updateJob(jobId, {
+          status: 'error',
+          error: err.message,
+          filePath: errorPath,
+          progress: data.length ? Math.round((data.filter(r => r[idxKey]).length / data.length) * 100) : 0
+        });
+      } else {
+        updateJob(jobId, { status: 'error', error: err.message });
       }
-      updateJob(jobId, {
-        status: 'error',
-        error: outerErr.message,
-        filePath: filePath,
-        progress: currentProgress
-      });
-    } finally {
-      fs.existsSync(filePath) && fs.unlinkSync(filePath);
     }
   })();
 });
@@ -162,20 +160,16 @@ router.get('/status/:jobId', (req, res) => {
 
 router.get('/result/:jobId', (req, res) => {
   const job = getJob(req.params.jobId);
-  if (!job || !job.filePath || !fs.existsSync(job.filePath)) {
+  if (!job?.filePath || !fs.existsSync(job.filePath)) {
     return res.status(404).json({ error: 'Result not ready' });
   }
   res.download(job.filePath, 'updated_indexing.xlsx');
 });
 
 router.post('/cancel/:jobId', (req, res) => {
-  const jobId = req.params.jobId;
-  const success = cancelJob(jobId);
-  if (success) {
-    res.json({ message: 'Job cancellation requested' });
-  } else {
-    res.status(404).json({ error: 'Job not found or already finished' });
-  }
+  const success = cancelJob(req.params.jobId);
+  if (success) return res.json({ message: 'Cancellation requested' });
+  res.status(404).json({ error: 'Job not found or already finished' });
 });
 
 module.exports = router;
