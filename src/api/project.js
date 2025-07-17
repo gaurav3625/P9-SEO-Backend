@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const Project = require('../model/Project');
+const Project = require('../model/project');
 const logger = require('../../logger');
 
 router.post('/', async (req, res) => {

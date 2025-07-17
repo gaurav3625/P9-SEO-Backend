@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 const router = express.Router();
 const Backlink = require('../model/seo-db-schema');
 const extractDomain = require('../utils/extractDomain');
-const Project = require('../model/Project');
+const Project = require('../model/project');
 const logger = require('../../logger');
 
 router.post('/submit', async (req, res) => {
